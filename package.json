@@ -1,0 +1,53 @@
+{
+  "name": "@audiocess/sdk",
+  "version": "1.1.0",
+  "description": "Official AudioCess SDK for Node.js and the browser. Typed client for the AudioCess audio processing API.",
+  "license": "MIT",
+  "homepage": "https://audiocess.app/docs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/audiocess/sdk-node"
+  },
+  "keywords": [
+    "audiocess",
+    "audio",
+    "ffmpeg",
+    "sdk",
+    "api"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "openapi.v1.json"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "sync-spec": "tsx scripts/sync-spec.ts",
+    "codegen": "tsx scripts/sync-spec.ts && tsx scripts/codegen.ts",
+    "codegen:spec-only": "tsx scripts/codegen.ts",
+    "codegen:check": "tsx scripts/sync-spec.ts --check && tsx scripts/codegen.ts",
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "smoke": "tsx scripts/smoke.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^25.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.2",
+    "vitest": "^4.1.6"
+  }
+}

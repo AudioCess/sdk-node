@@ -1,0 +1,47 @@
+name: CI
+
+# Build + test on every PR and push to main. Also re-runs codegen against the
+# checked-in openapi.v1.json snapshot (NOT the live spec) and fails if the
+# generated client would change — that's the in-repo guarantee that the
+# committed sources match the committed snapshot. Refreshing the snapshot from
+# upstream is a deliberate `pnpm sync-spec` step (see release.yml / sync-spec).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Codegen is in sync with committed snapshot
+        # spec-only: regenerate from the checked-in openapi.v1.json without
+        # hitting the network, then assert nothing changed.
+        run: |
+          pnpm run codegen:spec-only
+          git diff --exit-code
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Test
+        run: pnpm run test
+
+      - name: Typecheck quickstart example
+        run: pnpm exec tsc -p examples/quickstart/tsconfig.json

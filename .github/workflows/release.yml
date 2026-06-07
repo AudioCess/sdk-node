@@ -1,0 +1,73 @@
+name: Release
+
+# Publishes @audiocess/sdk to npm when a tag of the form `v<X.Y.Z>` is pushed.
+# The package version is driven by openapi.v1.json's info.version (codegen syncs
+# package.json to it), so the tag should match that version.
+#
+# Required repository secrets:
+#   - NPM_TOKEN               : npm automation token with publish access to @audiocess
+#   - AUDIOCESS_TEST_BASE_URL : Test-env API base URL (e.g. https://test.audiocess.app/api/v1)
+#   - AUDIOCESS_TEST_API_KEY  : Test-env API key (sk-ac-...). MUST NOT be a live key.
+#
+# Smoke tests run against the Test environment before anything is published.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build & test only (do not publish)"
+        required: false
+        default: "false"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          registry-url: "https://registry.npmjs.org"
+          cache: "pnpm"
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Codegen matches committed snapshot
+        run: |
+          pnpm run codegen:spec-only
+          git diff --exit-code
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Test
+        run: pnpm run test
+
+      - name: Smoke (Test env)
+        env:
+          AUDIOCESS_BASE_URL: ${{ secrets.AUDIOCESS_TEST_BASE_URL }}
+          AUDIOCESS_API_KEY: ${{ secrets.AUDIOCESS_TEST_API_KEY }}
+        run: |
+          if [ -z "$AUDIOCESS_BASE_URL" ] || [ -z "$AUDIOCESS_API_KEY" ]; then
+            echo "✗ AUDIOCESS_TEST_BASE_URL / AUDIOCESS_TEST_API_KEY not set — refusing to publish without a smoke pass." >&2
+            exit 1
+          fi
+          pnpm run smoke
+
+      - name: Publish to npm
+        if: ${{ github.event_name == 'push' || inputs.dry_run != 'true' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --provenance

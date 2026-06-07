@@ -1,0 +1,1876 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AudioCess API",
+    "version": "1.1.0",
+    "description": "AudioCess REST API — upload, convert, edit, mix, tag, and transcribe audio programmatically. Authenticate with your API key (available on Pro and Creator plans) in the Authorization header as a Bearer token."
+  },
+  "servers": [
+    {
+      "url": "https://audiocess.app/api/v1",
+      "description": "AudioCess API v1"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Account",
+      "description": "Profile, plan, quota, and API key management."
+    },
+    {
+      "name": "Plans",
+      "description": "Public catalog of subscription plans."
+    },
+    {
+      "name": "Jobs",
+      "description": "List and inspect processing jobs."
+    },
+    {
+      "name": "Upload",
+      "description": "Push an audio file to AudioCess and get a job id."
+    },
+    {
+      "name": "Processing",
+      "description": "Convert formats, apply edits, and mix multiple tracks."
+    },
+    {
+      "name": "Metadata",
+      "description": "Read and write ID3 / Vorbis / iTunes metadata tags."
+    },
+    {
+      "name": "Versions",
+      "description": "Snapshot and list past versions of a job's audio."
+    },
+    {
+      "name": "AI",
+      "description": "Speech transcription, audio analysis, and tag suggestions."
+    },
+    {
+      "name": "Download",
+      "description": "Stream a completed job's output file."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "sk-ac-...",
+        "description": "Your AudioCess API key. Generate one in your Dashboard under API Keys (requires Pro or Creator plan)."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Job not found"
+          }
+        }
+      },
+      "JobSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "abc123"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "processing",
+              "completed",
+              "failed"
+            ],
+            "example": "completed"
+          },
+          "operation": {
+            "type": "string",
+            "example": "resample"
+          },
+          "originalFilename": {
+            "type": "string",
+            "example": "podcast.mp3"
+          },
+          "outputFilename": {
+            "type": "string",
+            "nullable": true,
+            "example": "abc123_podcast.wav"
+          },
+          "format": {
+            "type": "string",
+            "example": "mp3"
+          },
+          "outputFormat": {
+            "type": "string",
+            "nullable": true,
+            "example": "wav"
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Duration in seconds",
+            "example": 184
+          },
+          "size": {
+            "type": "integer",
+            "description": "File size in bytes",
+            "example": 32450201
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MetadataTags": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Episode 42"
+          },
+          "artist": {
+            "type": "string",
+            "example": "My Podcast"
+          },
+          "album": {
+            "type": "string",
+            "example": "Season 3"
+          },
+          "albumArtist": {
+            "type": "string",
+            "example": "My Podcast"
+          },
+          "composer": {
+            "type": "string",
+            "example": "Jane Doe"
+          },
+          "year": {
+            "type": "string",
+            "example": "2026"
+          },
+          "genre": {
+            "type": "string",
+            "example": "Podcast"
+          },
+          "track": {
+            "type": "string",
+            "example": "12"
+          },
+          "comment": {
+            "type": "string",
+            "example": "Recorded live in Brooklyn."
+          }
+        }
+      },
+      "Version": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ver_abc"
+          },
+          "jobId": {
+            "type": "string",
+            "example": "abc123"
+          },
+          "versionNumber": {
+            "type": "integer",
+            "example": 1
+          },
+          "label": {
+            "type": "string",
+            "example": "Version 1"
+          },
+          "format": {
+            "type": "string",
+            "example": "wav"
+          },
+          "sampleRate": {
+            "type": "integer",
+            "example": 48000
+          },
+          "bitrate": {
+            "type": "integer",
+            "example": 1411000
+          },
+          "duration": {
+            "type": "integer",
+            "example": 184
+          },
+          "size": {
+            "type": "integer",
+            "example": 32450201
+          },
+          "channels": {
+            "type": "integer",
+            "example": 2
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "downloadUrl": {
+            "type": "string",
+            "example": "https://aee4230b-5585-4d37-bbc1-57a3990a6b9a-00-clmdesybhzxx-oljyktzh.spock.replit.dev/api/audio/version/ver_abc"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing or invalid API key.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Resource not found, or not owned by the authenticated user.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Bad request — missing or invalid field.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "QuotaExceeded": {
+        "description": "Plan does not allow this — or — monthly file quota exceeded.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/me": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Get current user",
+        "description": "Returns the authenticated user's profile, current plan, monthly file usage, and quota status. Use `quotaExceeded` to check whether the account has reached its file limit for this billing month. If `quotaExceeded` is true, new file uploads will be rejected with HTTP 403 until `quotaResetsOn`.",
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "description": "User information including quota status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "User ID"
+                    },
+                    "username": {
+                      "type": "string",
+                      "description": "Display name"
+                    },
+                    "plan": {
+                      "type": "string",
+                      "enum": [
+                        "free",
+                        "pro",
+                        "studio"
+                      ],
+                      "description": "Current plan. 'studio' is displayed as 'Creator'."
+                    },
+                    "filesUsedThisMonth": {
+                      "type": "integer",
+                      "description": "Number of files processed so far this billing month."
+                    },
+                    "filesLimit": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "unlimited"
+                          ]
+                        }
+                      ],
+                      "description": "Maximum files allowed per month. 'unlimited' for Creator plan."
+                    },
+                    "filesRemaining": {
+                      "oneOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "unlimited"
+                          ]
+                        }
+                      ],
+                      "description": "Files remaining this month (filesLimit − filesUsedThisMonth, floored at 0). 'unlimited' for Creator plan."
+                    },
+                    "quotaExceeded": {
+                      "type": "boolean",
+                      "description": "true if the user has used all their monthly file allowance. New uploads will be rejected with 403 until the quota resets."
+                    },
+                    "quotaResetsOn": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "ISO 8601 date (YYYY-MM-DD) on which the monthly file counter resets to 0. Always the 1st of the next calendar month."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing API key"
+          }
+        }
+      }
+    },
+    "/jobs": {
+      "get": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "List jobs",
+        "description": "Returns the last 50 audio processing jobs for the authenticated user, newest first.",
+        "operationId": "listJobs",
+        "responses": {
+          "200": {
+            "description": "List of jobs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "processing",
+                              "completed",
+                              "failed"
+                            ]
+                          },
+                          "operation": {
+                            "type": "string"
+                          },
+                          "originalFilename": {
+                            "type": "string"
+                          },
+                          "outputFilename": {
+                            "type": "string"
+                          },
+                          "format": {
+                            "type": "string"
+                          },
+                          "outputFormat": {
+                            "type": "string"
+                          },
+                          "duration": {
+                            "type": "integer",
+                            "description": "Duration in seconds"
+                          },
+                          "size": {
+                            "type": "integer",
+                            "description": "File size in bytes"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/usage": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Get usage analytics",
+        "description": "Returns request volume, error rate, latency percentiles, and quota burn for the calling API key — or for another key on the same account when `keyId` is supplied.",
+        "operationId": "getUsage",
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d"
+              ]
+            },
+            "description": "Time range to aggregate (default 24h)."
+          },
+          {
+            "name": "keyId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Restrict aggregates to a specific API key id owned by this account. Defaults to the calling key."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usage aggregates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "range": {
+                      "type": "string"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "totalRequests": {
+                      "type": "integer"
+                    },
+                    "successRequests": {
+                      "type": "integer"
+                    },
+                    "errorRequests": {
+                      "type": "integer"
+                    },
+                    "errorRate": {
+                      "type": "number"
+                    },
+                    "p50LatencyMs": {
+                      "type": "integer"
+                    },
+                    "p95LatencyMs": {
+                      "type": "integer"
+                    },
+                    "filesProcessed": {
+                      "type": "integer"
+                    },
+                    "audioMinutesProcessed": {
+                      "type": "number"
+                    },
+                    "aiCalls": {
+                      "type": "integer"
+                    },
+                    "series": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "bucketStart": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "success": {
+                            "type": "integer"
+                          },
+                          "error": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "topEndpoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "route": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "planLimits": {
+                      "type": "object",
+                      "description": "Snapshot of the caller's plan limits and current month's quota burn, for showing usage-versus-limit in clients.",
+                      "properties": {
+                        "plan": {
+                          "type": "string",
+                          "enum": [
+                            "free",
+                            "pro",
+                            "studio"
+                          ]
+                        },
+                        "filesPerMonth": {
+                          "oneOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "string",
+                              "enum": [
+                                "unlimited"
+                              ]
+                            }
+                          ]
+                        },
+                        "filesUsedThisMonth": {
+                          "type": "integer"
+                        },
+                        "aiTranscription": {
+                          "type": "object",
+                          "properties": {
+                            "used": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "aiAnalysis": {
+                          "type": "object",
+                          "properties": {
+                            "used": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "aiTagging": {
+                          "type": "object",
+                          "properties": {
+                            "used": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "aiMessage": {
+                          "type": "object",
+                          "properties": {
+                            "used": {
+                              "type": "integer"
+                            },
+                            "limit": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "keyId does not belong to this account"
+          }
+        }
+      }
+    },
+    "/jobs/{id}": {
+      "get": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Get a job",
+        "description": "Returns details and a direct download URL for a specific audio processing job.",
+        "operationId": "getJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Job ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job detail with download URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "operation": {
+                      "type": "string"
+                    },
+                    "originalFilename": {
+                      "type": "string"
+                    },
+                    "outputFilename": {
+                      "type": "string"
+                    },
+                    "format": {
+                      "type": "string"
+                    },
+                    "outputFormat": {
+                      "type": "string"
+                    },
+                    "duration": {
+                      "type": "integer"
+                    },
+                    "size": {
+                      "type": "integer"
+                    },
+                    "errorMessage": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "downloadUrl": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Direct URL to download the processed file"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Job not found"
+          }
+        }
+      }
+    },
+    "/plans": {
+      "get": {
+        "tags": [
+          "Plans"
+        ],
+        "summary": "List subscription plans",
+        "description": "Public catalog of available plans, prices, file size caps, monthly file allowances, and feature lists. No authentication required.",
+        "operationId": "listPlans",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "All available plans.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plans": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "enum": [
+                              "free",
+                              "pro",
+                              "studio"
+                            ],
+                            "example": "pro"
+                          },
+                          "name": {
+                            "type": "string",
+                            "example": "Pro"
+                          },
+                          "price": {
+                            "type": "number",
+                            "example": 9
+                          },
+                          "originalPrice": {
+                            "type": "number",
+                            "nullable": true,
+                            "example": 19
+                          },
+                          "priceLabel": {
+                            "type": "string",
+                            "example": "$9 / month"
+                          },
+                          "filesPerMonth": {
+                            "type": "integer",
+                            "description": "-1 means unlimited",
+                            "example": 100
+                          },
+                          "maxFileSizeMB": {
+                            "type": "integer",
+                            "example": 500
+                          },
+                          "features": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "example": [
+                              "100 files / month",
+                              "500 MB per file",
+                              "Priority queue"
+                            ]
+                          },
+                          "popular": {
+                            "type": "boolean",
+                            "example": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/subscription": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Get subscription status",
+        "description": "Returns the caller's active plan, Stripe subscription status, and renewal date.",
+        "operationId": "getSubscription",
+        "responses": {
+          "200": {
+            "description": "Subscription details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": {
+                      "type": "string",
+                      "enum": [
+                        "free",
+                        "pro",
+                        "studio"
+                      ],
+                      "example": "pro"
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "active",
+                      "description": "Stripe subscription status (active, trialing, past_due, canceled, …) or 'active' if no Stripe record exists."
+                    },
+                    "currentPeriodEnd": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "example": "2026-06-01T00:00:00.000Z"
+                    },
+                    "hasStripeAccount": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/keys": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "List API keys",
+        "description": "Returns metadata for every API key on this account. Secret values are never returned — only the short prefix (e.g. `sk-ac-1a2b`).",
+        "operationId": "listApiKeys",
+        "responses": {
+          "200": {
+            "description": "API key metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "key_abc"
+                          },
+                          "name": {
+                            "type": "string",
+                            "example": "production-server"
+                          },
+                          "keyPrefix": {
+                            "type": "string",
+                            "example": "sk-ac-1a2b"
+                          },
+                          "lastUsedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/upload": {
+      "post": {
+        "tags": [
+          "Upload"
+        ],
+        "summary": "Upload an audio file",
+        "description": "Push an audio file to AudioCess as `multipart/form-data` in the `file` field. Returns a job id you can pass to every subsequent operation (convert, edit, metadata, mixdown, transcribe, …). Counts toward your monthly file quota.",
+        "operationId": "uploadFile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Audio file. Supported: mp3, wav, flac, ogg, aiff, m4a, aac, opus, wma, webm."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Upload accepted; a job representing the source file is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "example": "abc123"
+                    },
+                    "filename": {
+                      "type": "string",
+                      "example": "podcast.mp3"
+                    },
+                    "format": {
+                      "type": "string",
+                      "example": "mp3"
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "example": 184
+                    },
+                    "sampleRate": {
+                      "type": "integer",
+                      "example": 48000
+                    },
+                    "channels": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "bitrate": {
+                      "type": "integer",
+                      "example": 192000
+                    },
+                    "size": {
+                      "type": "integer",
+                      "example": 4823184
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/QuotaExceeded"
+          }
+        }
+      }
+    },
+    "/jobs/{id}/convert": {
+      "post": {
+        "tags": [
+          "Processing"
+        ],
+        "summary": "Convert / resample a job",
+        "description": "Queue a format conversion or sample-rate / bitrate / channel change. Runs async — poll `GET /jobs/:id` until `status` is `completed`, then read `downloadUrl`.",
+        "operationId": "convertJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Source job ID (typically the upload's job_id)."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "example": "wav",
+                    "description": "Target container format. Defaults to source format."
+                  },
+                  "sample_rate": {
+                    "type": "integer",
+                    "example": 48000,
+                    "description": "Target sample rate in Hz."
+                  },
+                  "bitrate": {
+                    "type": "integer",
+                    "example": 192000,
+                    "description": "Target bitrate (bps) — lossy formats only."
+                  },
+                  "channels": {
+                    "type": "integer",
+                    "example": 2,
+                    "description": "1 for mono, 2 for stereo."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Conversion queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "example": "def456"
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "processing"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Conversion queued. Use GET /api/v1/jobs/:id to check status."
+                    },
+                    "output_format": {
+                      "type": "string",
+                      "example": "wav"
+                    },
+                    "output_sample_rate": {
+                      "type": "integer",
+                      "example": 48000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/jobs/{id}/edit": {
+      "post": {
+        "tags": [
+          "Processing"
+        ],
+        "summary": "Apply an audio edit",
+        "description": "Single-shot edit applied synchronously. The `operation` selects the effect. Extra fields depend on the operation (e.g. `start`/`end` for `trim`, `duration` for `fadeIn`/`fadeOut`, `gain_db` for `volume`).",
+        "operationId": "editJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Source job ID."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "operation"
+                ],
+                "properties": {
+                  "operation": {
+                    "type": "string",
+                    "enum": [
+                      "trim",
+                      "fadeIn",
+                      "fadeOut",
+                      "normalize",
+                      "volume",
+                      "reverse",
+                      "noiseRemoval",
+                      "broadcastCompress",
+                      "applyEQ",
+                      "applyCompressor"
+                    ],
+                    "example": "trim"
+                  },
+                  "start": {
+                    "type": "number",
+                    "example": 5,
+                    "description": "Seconds — used by `trim`."
+                  },
+                  "end": {
+                    "type": "number",
+                    "example": 30,
+                    "description": "Seconds — used by `trim`."
+                  },
+                  "duration": {
+                    "type": "number",
+                    "example": 1.5,
+                    "description": "Seconds — used by `fadeIn` / `fadeOut`."
+                  },
+                  "gain_db": {
+                    "type": "number",
+                    "example": -3,
+                    "description": "dB — used by `volume`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Edit applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "example": "ghi789"
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "completed"
+                    },
+                    "operation": {
+                      "type": "string",
+                      "example": "trim"
+                    },
+                    "original_filename": {
+                      "type": "string",
+                      "example": "podcast.mp3"
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "example": 25
+                    },
+                    "download_url": {
+                      "type": "string",
+                      "example": "https://aee4230b-5585-4d37-bbc1-57a3990a6b9a-00-clmdesybhzxx-oljyktzh.spock.replit.dev/api/v1/jobs/ghi789/download"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/jobs/{id}/metadata": {
+      "get": {
+        "tags": [
+          "Metadata"
+        ],
+        "summary": "Read metadata",
+        "description": "Return the file's container info plus all readable tags (ID3v2 for MP3, Vorbis comments for FLAC / OGG, iTunes atoms for M4A / AAC).",
+        "operationId": "getJobMetadata",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metadata for the job's current audio file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "filename": {
+                      "type": "string",
+                      "example": "podcast.mp3"
+                    },
+                    "format": {
+                      "type": "string",
+                      "example": "mp3"
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "example": 184
+                    },
+                    "sampleRate": {
+                      "type": "integer",
+                      "example": 48000
+                    },
+                    "channels": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "bitrate": {
+                      "type": "integer",
+                      "example": 192000
+                    },
+                    "tags": {
+                      "$ref": "#/components/schemas/MetadataTags"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Metadata"
+        ],
+        "summary": "Write metadata",
+        "description": "Write tags into a copy of the file and return a new job for the tagged copy. Send only the fields you want to change — omitted fields are preserved from the source.",
+        "operationId": "updateJobMetadata",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "example": "Episode 42"
+                  },
+                  "artist": {
+                    "type": "string",
+                    "example": "My Podcast"
+                  },
+                  "album": {
+                    "type": "string",
+                    "example": "Season 3"
+                  },
+                  "album_artist": {
+                    "type": "string",
+                    "example": "My Podcast"
+                  },
+                  "composer": {
+                    "type": "string",
+                    "example": "Jane Doe"
+                  },
+                  "year": {
+                    "type": "string",
+                    "example": "2026"
+                  },
+                  "genre": {
+                    "type": "string",
+                    "example": "Podcast"
+                  },
+                  "track": {
+                    "type": "string",
+                    "example": "12"
+                  },
+                  "comment": {
+                    "type": "string",
+                    "example": "Recorded live in Brooklyn."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Metadata written; a new job for the tagged copy is returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "example": "jkl012"
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "completed"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Metadata updated successfully."
+                    },
+                    "download_url": {
+                      "type": "string",
+                      "example": "https://aee4230b-5585-4d37-bbc1-57a3990a6b9a-00-clmdesybhzxx-oljyktzh.spock.replit.dev/api/v1/jobs/jkl012/download"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/audio/mixdown": {
+      "post": {
+        "tags": [
+          "Processing"
+        ],
+        "summary": "Mix down multiple tracks",
+        "description": "Combine up to 16 jobs into a single mixed WAV. Per-track volume, pan, start offset, and mute are supported. Counts as one file toward your monthly quota.",
+        "operationId": "mixdownTracks",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tracks"
+                ],
+                "properties": {
+                  "tracks": {
+                    "type": "array",
+                    "maxItems": 16,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "jobId"
+                      ],
+                      "properties": {
+                        "jobId": {
+                          "type": "string",
+                          "example": "abc123"
+                        },
+                        "startOffsetSeconds": {
+                          "type": "number",
+                          "example": 0
+                        },
+                        "volume": {
+                          "type": "number",
+                          "example": 1,
+                          "description": "Linear gain; 1.0 = unity."
+                        },
+                        "pan": {
+                          "type": "number",
+                          "example": 0,
+                          "description": "-1 = full left, 0 = center, 1 = full right."
+                        },
+                        "muted": {
+                          "type": "boolean",
+                          "example": false
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mixdown completed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "job_id": {
+                      "type": "string",
+                      "example": "mno345"
+                    },
+                    "status": {
+                      "type": "string",
+                      "example": "completed"
+                    },
+                    "track_count": {
+                      "type": "integer",
+                      "example": 3
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "example": 184
+                    },
+                    "size": {
+                      "type": "integer",
+                      "example": 32450201
+                    },
+                    "format": {
+                      "type": "string",
+                      "example": "wav"
+                    },
+                    "download_url": {
+                      "type": "string",
+                      "example": "https://aee4230b-5585-4d37-bbc1-57a3990a6b9a-00-clmdesybhzxx-oljyktzh.spock.replit.dev/api/v1/jobs/mno345/download"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/QuotaExceeded"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/jobs/{id}/versions": {
+      "get": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "List versions",
+        "description": "List all saved snapshots for a job, newest first. Each version is independently downloadable and never overwritten by later edits.",
+        "operationId": "listJobVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All versions for the job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Version"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Versions"
+        ],
+        "summary": "Snapshot a version",
+        "description": "Snapshot the job's current audio as a new version. The version number auto-increments. Provide an optional `label` to describe the snapshot.",
+        "operationId": "createJobVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "example": "Before fade-out",
+                    "description": "Human-friendly label. Defaults to `Version N`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Version created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/jobs/{id}/transcribe": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Transcribe speech",
+        "description": "Transcribe the job's audio to text using OpenAI Whisper. Subject to AI quota and a per-file size cap (currently 25 MB). Counts toward your monthly AI-transcription allowance.",
+        "operationId": "transcribeJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transcript text plus optional segments.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "transcript": {
+                      "type": "string",
+                      "example": "Welcome back to the show…"
+                    },
+                    "language": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "en"
+                    },
+                    "segments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "start": {
+                            "type": "number",
+                            "example": 0
+                          },
+                          "end": {
+                            "type": "number",
+                            "example": 4.2
+                          },
+                          "text": {
+                            "type": "string",
+                            "example": "Welcome back to the show."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/QuotaExceeded"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "description": "Audio file exceeds the Whisper size cap."
+          },
+          "422": {
+            "description": "Audio could not be transcribed (e.g. silent or unsupported codec)."
+          }
+        }
+      }
+    },
+    "/jobs/{id}/analyze": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Analyze audio quality",
+        "description": "Return a written analysis of the audio (loudness, clarity, suggestions) plus a numeric quality score and the raw container info. Counts toward your monthly AI-analysis allowance.",
+        "operationId": "analyzeJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Analysis result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "analysis": {
+                      "type": "string",
+                      "example": "The track is well-balanced but slightly hot in the upper-mids…"
+                    },
+                    "score": {
+                      "type": "number",
+                      "example": 82
+                    },
+                    "info": {
+                      "type": "object",
+                      "properties": {
+                        "format": {
+                          "type": "string",
+                          "example": "mp3"
+                        },
+                        "duration": {
+                          "type": "integer",
+                          "example": 184
+                        },
+                        "sampleRate": {
+                          "type": "integer",
+                          "example": 48000
+                        },
+                        "channels": {
+                          "type": "integer",
+                          "example": 2
+                        },
+                        "bitrate": {
+                          "type": "integer",
+                          "example": 192000
+                        },
+                        "size": {
+                          "type": "integer",
+                          "example": 4823184
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/QuotaExceeded"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/jobs/{id}/tag": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Suggest tags",
+        "description": "Suggest descriptive tags for a job's audio. Optionally pass a `transcript` to ground suggestions in the spoken content. Counts toward your monthly AI-tagging allowance.",
+        "operationId": "tagJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "transcript": {
+                    "type": "string",
+                    "description": "Optional transcript text used to ground suggestions.",
+                    "example": "Welcome back to the show…"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggested tags and the tags currently on the file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "suggested": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "podcast",
+                        "interview",
+                        "tech"
+                      ]
+                    },
+                    "existingTags": {
+                      "$ref": "#/components/schemas/MetadataTags"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/QuotaExceeded"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "description": "AI returned invalid JSON for tag suggestions."
+          }
+        }
+      }
+    },
+    "/jobs/{id}/download": {
+      "get": {
+        "tags": [
+          "Download"
+        ],
+        "summary": "Download the processed file",
+        "description": "Stream the job's output file as an attachment. Only works once the job is `completed`. The response is the raw audio file (Content-Type matches the file), **not** JSON.",
+        "operationId": "downloadJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The audio file is streamed as an attachment.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Job is not yet completed."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    }
+  }
+}
